@@ -21,7 +21,7 @@
 - [x] Publish public GitHub repo and verify `npx github:` install
 - [x] v1.0.0 tag
 
-**v1.1.0: 80% complete** (8 of 10 tasks done) - in progress
+**v1.1.0: 100% complete** (10 of 10 tasks done) - released
 
 - [x] Security rule: API keys, sensitive files and secrets
 - [x] Project-level targets for all 20 agents
@@ -31,8 +31,8 @@
 - [x] Tests for the security rule
 - [x] Tests for project scope
 - [x] README documentation for project mode
-- [ ] Full verification (tests + real runs)
-- [ ] v1.1.0 tag
+- [x] Full verification (tests + real runs)
+- [x] v1.1.0 tag
 
 ---
 
@@ -461,11 +461,11 @@ Tests use the built-in Node test runner (`node --test`) and cover:
 
 ### Verified results (2026-12-22, Windows, Node v22.23.4, gh 2.95.0)
 
-- `npm test` -> **34 passed, 0 failed** (34 tests).
-- Real-machine detection -> **20 of 20 agents detected**; install wrote **25 rule targets** across 20 agents and reported `GitHub CLI: authenticated as BilalAjmad`.
-- Second consecutive `install --yes` -> **25 unchanged** (idempotent, no duplicate blocks).
-- `status` -> **Detected: 20 of 20 agents**, **Rule installed: 20 of 20 agents**.
-- `npx --yes github:BilalAjmad/agent-autopublish --version` -> `1.0.0`; `npx ... status --json` -> 20 detected, 20 installed, `ghAccount: BilalAjmad`; `npx ... install --yes --dry-run --json` -> 20 selected, 25 targets `unchanged`.
+- `npm test` -> **37 passed, 0 failed** (37 tests).
+- Real-machine detection -> **20 of 20 agents detected**; global install refreshed **25 rule targets** across 20 agents (`updated=25`), and `status` reports **Detected: 20 of 20 agents**, **Rule installed: 20 of 20 agents**.
+- Project scope in a temp repo (`install --project <tmp> --all --yes`) -> **14 project files created**; `status --project` -> **20 of 20 agents installed**; `uninstall --project` -> **14 deleted**, 0 files left.
+- Project install into this repo (`--project . --agents opencode`) -> `AGENTS.md` created.
+- `npx --yes github:BilalAjmad/agent-autopublish --version` -> `1.1.0`; `npx ... install --project <tmp> --agents claude,cursor --yes --dry-run --json` -> `CLAUDE.md:created`, `.cursor/rules/github-publish.mdc:created`, **0 files written**.
 
 ---
 
@@ -519,7 +519,7 @@ agent-autopublish/
 
 **A push is rejected** - the rule tells the agent to show the exact error and stop, so it will ask you how to proceed instead of force-pushing.
 
-**`npx` uses an old version** - `npx` caches GitHub specs; run with `npx --yes github:BilalAjmad/agent-autopublish@main ...` or clear the npm cache (`npm cache clean --force`).
+**`npx` uses an old version** - `npx` caches GitHub specs; clear the cache with `npm cache clean --force` and run the command again.
 
 ---
 
