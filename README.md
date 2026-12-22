@@ -21,13 +21,15 @@
 - [x] Publish public GitHub repo and verify `npx github:` install
 - [x] v1.0.0 tag
 
-**v1.1.0: 0% complete** (0 of 8 tasks done) - in progress
+**v1.1.0: 10% complete** (1 of 10 tasks done) - in progress
 
-- [ ] Security rule: API keys, sensitive files and secrets
+- [x] Security rule: API keys, sensitive files and secrets
 - [ ] Project-level targets for all 20 agents
-- [ ] Project scope in install / uninstall / status
-- [ ] `--project [dir]` CLI flag
-- [ ] Tests for the security rule and project scope
+- [ ] Project scope in install engine
+- [ ] Project scope in uninstall + status
+- [ ] `--project [dir]` CLI flag + help
+- [ ] Tests for the security rule
+- [ ] Tests for project scope
 - [ ] README documentation for project mode
 - [ ] Full verification (tests + real runs)
 - [ ] v1.1.0 tag
@@ -79,11 +81,12 @@ The rule is written between two HTML comment markers so it can be updated or rem
 
 For every project or deliverable you build, fix, create, or change, publish it to the user's GitHub (account: `<account>`) from the very start and keep updating it. Do not wait for the work to finish.
 
-- **Create the repo first.** Before writing code or making changes, run `git init` (if needed), write a `README.md` with a **Status** section, commit, and create the repo: `gh repo create <kebab-case-name> --public --source . --push`. If a remote already exists, reuse it. New repos default to public. Use `--private` only when the user explicitly says so.
+- **Create the repo first.** Before writing code or making changes, run `git init` (if needed), write a `README.md` with a **Status** section and a `.gitignore` that excludes secrets, commit, and create the repo: `gh repo create <kebab-case-name> --public --source . --push`. If a remote already exists, reuse it. New repos default to public. Use `--private` only when the user explicitly says so.
 - **Show the exact completion % in the README.** The README's **Status** section must clearly state how much is complete, e.g. `**Progress: 49% complete** (12 of 25 tasks done)`, plus the checklist: done `- [x]`, remaining `- [ ]`. Even if the project is only half done or a single step is finished, write the real percentage (no rounding up, no stale number).
 - **Keep the README status current.** Every push must update the **Status** section and the percentage to match the real state of the work.
 - **Push as you go.** After every meaningful step, commit with a clear message and run `git push`. Never wait until the end to publish.
-- **Safety before every commit:** run `git status`, and make sure `.gitignore` excludes secrets (`.env*`, keys, tokens, credentials, `*.pem`). Never commit secrets or large binaries. Never force-push, rewrite shared history, or use `--no-verify`.
+- **Security before every commit:** run `git status` and review the diff. `.gitignore` must exclude every secret and sensitive file: `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, credentials, tokens, API keys, service-account JSON, browser cookies/profiles and password stores. Never print, log, echo, commit or upload a secret. If one ever reached a commit, tell the user and rotate it immediately. Never commit large binaries.
+- **Git safety:** never force-push, rewrite shared history, or use `--no-verify`.
 - **Ask the user only if something is ambiguous or risky** (unclear repo name, multiple remotes, push conflict, sensitive content). If publishing fails, show the exact error and stop.
 - **Report the repo URL** at the start and after major updates.
 
@@ -96,7 +99,7 @@ For every project or deliverable you build, fix, create, or change, publish it t
 2. **Exact percentage** - the README Status section always shows real progress such as `**Progress: 49% complete** (12 of 25 tasks done)` with checked and unchecked tasks.
 3. **Keep it fresh** - every push updates the Status section and percentage.
 4. **Push as you go** - commit and push after every meaningful step instead of waiting for the end.
-5. **Stay safe** - never commit secrets or large binaries, never force-push or rewrite history, and ask the user when something is unclear or risky.
+5. **Stay secure** - keep API keys, tokens, `.env*` files and every other secret out of git (rotating anything that leaked), never commit large binaries, never force-push or rewrite history, and ask the user when something is unclear or risky.
 6. **Report the URL** - show the repo URL at the start and after major updates.
 
 The default repo visibility is **public**. Pass `--private` at install time if you want the rule to default to private instead.
@@ -381,7 +384,8 @@ npx github:BilalAjmad/agent-autopublish uninstall --agents cursor,cline
 
 ## Safety
 
-- **Public by default.** The rule tells agents to create new repositories as public. Use `--private` if that is not what you want. The rule also tells agents to check `git status` and make sure `.gitignore` excludes secrets (`.env*`, keys, tokens, credentials, `*.pem`) before every commit.
+- **Public by default.** The rule tells agents to create new repositories as public. Use `--private` if that is not what you want.
+- **Secret protection by default.** The installed rule tells agents to review the diff and keep every secret and sensitive file out of git before each commit: `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, credentials, tokens, API keys, service-account JSON, browser cookies/profiles and password stores. It also tells them to never print, log, echo, commit or upload a secret, and to tell you and rotate one immediately if it ever reached a commit.
 - **No secrets in this tool.** The installer only writes Markdown rule files; it never reads, prints, or uploads your keys.
 - **No force-push.** The installed rule explicitly forbids force-pushing, rewriting shared history, and `--no-verify`.
 - **Ask when ambiguous.** The rule tells agents to ask you first for unclear repo names, push conflicts, multiple remotes, or sensitive content.

@@ -34,6 +34,17 @@ test('buildRule falls back to gh api user when no account is given', () => {
   assert.match(block, /gh api user -q \.login/);
 });
 
+test('buildRule includes full secret and sensitive-file protection', () => {
+  const block = buildRule({ account: 'octocat' });
+  assert.match(block, /Security before every commit/);
+  assert.match(block, /API keys/);
+  assert.match(block, /\.env\*/);
+  assert.match(block, /\*\.pem/);
+  assert.match(block, /id_rsa\*/);
+  assert.match(block, /rotate it immediately/);
+  assert.match(block, /--no-verify/);
+});
+
 test('upsertBlock appends to existing content and preserves it', () => {
   const block = buildRule({ account: 'tester' });
   const original = '# My rules\n\nKeep this line.\n';
