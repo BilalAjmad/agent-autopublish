@@ -1,6 +1,6 @@
 # agent-autopublish
 
-> One command to make every AI coding agent on your machine auto-publish its work to GitHub: repo created at the start, README status with the exact completion percentage, and a push after every meaningful step.
+> One command to make every AI coding agent on your machine (or in one repository) auto-publish its work to GitHub: repo created at the start, README status with the exact completion percentage, and a push after every meaningful step.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node >= 18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)
@@ -21,7 +21,7 @@
 - [x] Publish public GitHub repo and verify `npx github:` install
 - [x] v1.0.0 tag
 
-**v1.1.0: 70% complete** (7 of 10 tasks done) - in progress
+**v1.1.0: 80% complete** (8 of 10 tasks done) - in progress
 
 - [x] Security rule: API keys, sensitive files and secrets
 - [x] Project-level targets for all 20 agents
@@ -30,7 +30,7 @@
 - [x] `--project [dir]` CLI flag + help
 - [x] Tests for the security rule
 - [x] Tests for project scope
-- [ ] README documentation for project mode
+- [x] README documentation for project mode
 - [ ] Full verification (tests + real runs)
 - [ ] v1.1.0 tag
 
@@ -61,9 +61,11 @@
 
 ## What is this?
 
-`agent-autopublish` is a zero-dependency command-line installer for the **GitHub Auto-Publish Rule** - a global instruction block that tells every AI coding agent on your machine to publish its work to GitHub as it goes.
+`agent-autopublish` is a zero-dependency command-line installer for the **GitHub Auto-Publish Rule** - an instruction block that tells AI coding agents to publish their work to GitHub as it goes.
 
 You run the installer once. It scans your home directory and `PATH`, shows every supported AI coding agent it can find with the detected ones already selected, and lets you toggle any of them before writing the rule. After that, every agent that reads its global instructions follows the same rule in every project.
+
+You can also install the rule into a single repository with `--project`: the same marked block is written into the project's agent files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/...`, ...) so it travels with the repo and applies to anyone who opens it.
 
 **Why it exists:** AI agents finish a project locally and leave it there. This rule makes the GitHub repo part of the workflow from the very first step, and keeps the README's completion percentage honest at all times - even when a project is only 49% done.
 
@@ -116,6 +118,8 @@ The default repo visibility is **public**. Pass `--private` at install time if y
    - **Dedicated rule files** (`github-publish.md`, `github-publish.mdc`, ...) are created or overwritten. Cursor `.mdc` files get the required `alwaysApply: true` frontmatter.
 5. **Verify** - `agent-autopublish status` shows exactly which agents are detected and which rule files contain the block.
 
+With `--project`, the same logic runs inside a repository instead: detection still comes from your machine, but the rule is written to project-level instruction files under the directory you name. Shared files such as `AGENTS.md` are written once even when several agents are selected.
+
 No files are written until you confirm in the interactive UI (or pass `--yes`, `--agents`, `--all`, or `--dry-run`).
 
 ---
@@ -163,6 +167,15 @@ Prefer no prompts? Let it install for everything it detects:
 ```bash
 npx github:BilalAjmad/agent-autopublish install --yes
 ```
+
+To install into one repository instead of your global agent config:
+
+```bash
+cd my-app
+npx github:BilalAjmad/agent-autopublish install --project . --yes
+```
+
+In project mode all agents are pre-selected, because the generated files are committed with the repo and shared by everyone who opens it. Use `--agents` to narrow it.
 
 Other ways to run it:
 
@@ -221,6 +234,7 @@ agent-autopublish help
 | `--private` | Shorthand for `--visibility private` |
 | `--account <user>` | GitHub username written into the rule (default: detected from `gh`) |
 | `--home <dir>` | Use a different home directory (for testing or unusual setups) |
+| `--project [dir]` | Install project-level rule files inside a repository instead of global agent config. Without a value it uses the current directory. |
 | `--dry-run` | Report what would change without writing any files |
 | `--json` | Print machine-readable JSON (great for scripts) |
 | `-h`, `--help` | Show help |
@@ -261,6 +275,16 @@ npx github:BilalAjmad/agent-autopublish uninstall
 
 # Remove from specific agents without prompting
 npx github:BilalAjmad/agent-autopublish uninstall --agents cursor
+
+# Install the rule into a repository (all agents, shared files deduped)
+npx github:BilalAjmad/agent-autopublish install --project . --yes
+
+# Only the repo's Claude + Cursor files
+npx github:BilalAjmad/agent-autopublish install --project . --agents claude,cursor --yes
+
+# Check or remove project-level rules
+npx github:BilalAjmad/agent-autopublish status --project .
+npx github:BilalAjmad/agent-autopublish uninstall --project . --yes
 ```
 
 `status --json` returns:
@@ -324,6 +348,29 @@ npx github:BilalAjmad/agent-autopublish uninstall --agents cursor
 
 Agent ids are what you pass to `--agents`; run `agent-autopublish list` to see all ids and what was detected on your machine.
 
+### Project-level targets (`--project`)
+
+Inside a repository, each agent gets its conventional project instruction file. Agents without a dedicated project file share `AGENTS.md`, which is written once no matter how many of them are selected.
+
+| Agent | Project target(s) |
+| --- | --- |
+| Claude Code | `CLAUDE.md` |
+| Gemini CLI | `GEMINI.md` |
+| Qwen Code | `QWEN.md`, `AGENTS.md` |
+| GitHub Copilot | `.github/copilot-instructions.md` |
+| Cursor | `.cursor/rules/github-publish.mdc` |
+| Windsurf | `.windsurf/rules/github-publish.md` |
+| Cline | `.clinerules/github-publish.md` |
+| Roo Code | `.roo/rules/github-publish.md` |
+| Kilo Code | `.kilocode/rules/github-publish.md` |
+| Kiro | `.kiro/steering/github-publish.md` |
+| Continue | `.continue/rules/github-publish.md` |
+| Zed | `.rules` |
+| Trae | `.trae/rules/github-publish.md` |
+| OpenCode, Codex, Antigravity, Amp, Goose, OpenClaw, Factory Droid | `AGENTS.md` |
+
+Project files use the same `<!-- github-publish:start -->` / `end` markers, so re-running the installer updates in place and `uninstall --project` removes only the block.
+
 ---
 
 ## What gets written to disk
@@ -349,6 +396,8 @@ Agent ids are what you pass to `--agents`; run `agent-autopublish list` to see a
 **Dedicated rule files** contain only the block (plus frontmatter for Cursor). On update they are rewritten; on uninstall they are deleted.
 
 `--dry-run` runs the same logic without writing or deleting anything.
+
+In project scope (`--project`), the base directory is the repository root instead of your home directory. The same marker rules apply: appended blocks update in place, dedicated rule files are created or deleted, and `status --project .` reports `[x]` / `[ ]` per file.
 
 ---
 
@@ -390,6 +439,7 @@ npx github:BilalAjmad/agent-autopublish uninstall --agents cursor,cline
 - **No force-push.** The installed rule explicitly forbids force-pushing, rewriting shared history, and `--no-verify`.
 - **Ask when ambiguous.** The rule tells agents to ask you first for unclear repo names, push conflicts, multiple remotes, or sensitive content.
 - **No silent overwrite.** Only the text between `<!-- github-publish:start -->` and `<!-- github-publish:end -->` is ever replaced in shared files, and `--dry-run` previews every change.
+- **Project scope stays inside the repo.** With `--project <dir>` the installer writes only under the directory you name and never touches global agent config. It refuses a path that does not exist or is not a directory.
 
 ---
 
@@ -405,9 +455,9 @@ Tests use the built-in Node test runner (`node --test`) and cover:
 
 - **Rule generation** (`test/rule.test.js`) - public and private variants, account fallback to `gh api user`, marker upsert/append/update/remove behavior, Cursor frontmatter.
 - **Detection** (`test/detect.test.js`) - directories, config files, Windows and Unix `PATH` binaries, nested config dirs, and `gh` states (missing, unauthenticated, authenticated).
-- **Install engine** (`test/install.test.js`) - create/append/update/unchanged, idempotency, `--dry-run`, uninstall preserving user content, rejection of unknown agent ids.
+- **Install engine** (`test/install.test.js`) - create/append/update/unchanged, idempotency, `--dry-run`, uninstall preserving user content, rejection of unknown agent ids, project-scope targets and shared-file dedupe.
 - **Prompt UI** (`test/prompt.test.js`) - cursor wrapping, `j`/`k`, space toggle, check-all toggle, Enter, Ctrl+C/Escape cancel, non-TTY fallback, and simulated TTY keystrokes.
-- **CLI end-to-end** (`test/cli.test.js`) - argument parsing, defaults, JSON output, exit codes, error messages, `status`/`list`/`uninstall`, help and version.
+- **CLI end-to-end** (`test/cli.test.js`) - argument parsing (including `--project`), defaults, JSON output, exit codes, error messages, `status`/`list`/`uninstall`, `--project` install + status, help and version.
 
 ### Verified results (2026-12-22, Windows, Node v22.23.4, gh 2.95.0)
 
@@ -458,6 +508,8 @@ agent-autopublish/
 **`No agents detected`** - none of the supported agents matched. Install for everything supported with `--all --yes`, or name agents directly: `--agents claude,cursor`.
 
 **`gh` not authenticated** - run `gh auth login` once. The installer works without it (the rule falls back to `gh api user -q .login`), but your agents need `gh` to create repos.
+
+**`Project directory does not exist`** - the path passed to `--project` is not a directory on this machine. Use `--project .` from inside the repo, or pass its absolute path.
 
 **Nothing was selected in the interactive list** - press `a` to check all, or use `--all --yes`.
 

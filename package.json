@@ -1,6 +1,6 @@
 {
   "name": "agent-autopublish",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "One command to make every AI coding agent on your machine auto-publish its work to GitHub with a live README status.",
   "type": "module",
   "bin": {
