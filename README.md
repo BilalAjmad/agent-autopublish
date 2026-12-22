@@ -8,7 +8,7 @@
 
 ## Status
 
-**Progress: 90% complete** (9 of 10 tasks done)
+**Progress: 100% complete** (10 of 10 tasks done)
 
 - [x] Project scaffold, license, initial README
 - [x] Agent registry + auto-detection
@@ -18,8 +18,8 @@
 - [x] Automated tests
 - [x] End-to-end test (temp home + real-machine detection)
 - [x] Complete documentation
-- [ ] Publish public GitHub repo and verify `npx github:` install
-- [ ] v1.0.0 tag
+- [x] Publish public GitHub repo and verify `npx github:` install
+- [x] v1.0.0 tag
 
 ---
 
@@ -400,6 +400,7 @@ Tests use the built-in Node test runner (`node --test`) and cover:
 - Real-machine detection -> **20 of 20 agents detected**; install wrote **25 rule targets** across 20 agents and reported `GitHub CLI: authenticated as BilalAjmad`.
 - Second consecutive `install --yes` -> **25 unchanged** (idempotent, no duplicate blocks).
 - `status` -> **Detected: 20 of 20 agents**, **Rule installed: 20 of 20 agents**.
+- `npx --yes github:BilalAjmad/agent-autopublish --version` -> `1.0.0`; `npx ... status --json` -> 20 detected, 20 installed, `ghAccount: BilalAjmad`; `npx ... install --yes --dry-run --json` -> 20 selected, 25 targets `unchanged`.
 
 ---
 
