@@ -4,13 +4,13 @@
 
 ## Status
 
-**Progress: 10% complete** (1 of 10 tasks done)
+**Progress: 50% complete** (5 of 10 tasks done)
 
 - [x] Project scaffold, license, initial README
-- [ ] Agent registry + auto-detection
-- [ ] Rule template + install / update / uninstall engine
+- [x] Agent registry + auto-detection
+- [x] Rule template + install / update / uninstall engine
 - [ ] Interactive multi-select terminal UI
-- [ ] CLI commands and flags
+- [x] CLI commands and flags
 - [ ] Automated tests
 - [ ] End-to-end test (temp home + real-machine detection)
 - [ ] Complete documentation

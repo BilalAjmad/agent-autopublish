@@ -1,0 +1,50 @@
+{
+  "name": "agent-autopublish",
+  "version": "1.0.0",
+  "description": "One command to make every AI coding agent on your machine auto-publish its work to GitHub with a live README status.",
+  "type": "module",
+  "bin": {
+    "agent-autopublish": "bin/agent-autopublish.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/agent-autopublish.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "github",
+    "automation",
+    "opencode",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "cursor",
+    "windsurf",
+    "cline",
+    "roo-code",
+    "kilo-code",
+    "kiro",
+    "continue",
+    "copilot"
+  ],
+  "license": "MIT",
+  "author": "BilalAjmad",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BilalAjmad/agent-autopublish.git"
+  },
+  "homepage": "https://github.com/BilalAjmad/agent-autopublish#readme",
+  "bugs": {
+    "url": "https://github.com/BilalAjmad/agent-autopublish/issues"
+  }
+}
