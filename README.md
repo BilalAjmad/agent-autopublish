@@ -21,15 +21,15 @@
 - [x] Publish public GitHub repo and verify `npx github:` install
 - [x] v1.0.0 tag
 
-**v1.1.0: 10% complete** (1 of 10 tasks done) - in progress
+**v1.1.0: 70% complete** (7 of 10 tasks done) - in progress
 
 - [x] Security rule: API keys, sensitive files and secrets
-- [ ] Project-level targets for all 20 agents
-- [ ] Project scope in install engine
-- [ ] Project scope in uninstall + status
-- [ ] `--project [dir]` CLI flag + help
-- [ ] Tests for the security rule
-- [ ] Tests for project scope
+- [x] Project-level targets for all 20 agents
+- [x] Project scope in install engine
+- [x] Project scope in uninstall + status
+- [x] `--project [dir]` CLI flag + help
+- [x] Tests for the security rule
+- [x] Tests for project scope
 - [ ] README documentation for project mode
 - [ ] Full verification (tests + real runs)
 - [ ] v1.1.0 tag

@@ -40,6 +40,7 @@ OPTIONS
   --private             Shorthand for --visibility private
   --account <user>      GitHub username written into the rule (default: detected via gh)
   --home <dir>          Override the home directory (useful for testing)
+  --project [dir]       Install project-level rule files inside a repository instead of global agent config; defaults to the current directory
   --dry-run             Show what would change without writing files
   --json                Print machine-readable JSON
   -h, --help            Show help
@@ -49,6 +50,7 @@ EXAMPLES
   npx github:BilalAjmad/agent-autopublish install
   npx github:BilalAjmad/agent-autopublish install --yes
   npx github:BilalAjmad/agent-autopublish install --agents claude,cursor,codex --account myuser
+  npx github:BilalAjmad/agent-autopublish install --project . --agents claude,cursor --yes
   npx github:BilalAjmad/agent-autopublish status
   npx github:BilalAjmad/agent-autopublish uninstall --agents cursor
 `;
@@ -64,6 +66,7 @@ export function parseArgs(argv) {
     visibility: 'public',
     account: null,
     home: null,
+    project: null,
     dryRun: false,
     json: false,
     help: false,
@@ -121,6 +124,20 @@ export function parseArgs(argv) {
       i = nextIndex;
       continue;
     }
+    if (token === '--project' || token.startsWith('--project=')) {
+      if (token.startsWith('--project=')) {
+        opts.project = token.slice('--project='.length) || '.';
+      } else {
+        const next = argv[i + 1];
+        if (next && !next.startsWith('-')) {
+          opts.project = next;
+          i++;
+        } else {
+          opts.project = '.';
+        }
+      }
+      continue;
+    }
     if (token.startsWith('-')) throw new CliError(`Unknown option: ${token}`);
     if (!command) {
       if (!COMMANDS.has(token)) throw new CliError(`Unknown command: ${token}. Run "agent-autopublish help".`);
@@ -175,6 +192,23 @@ function resolveHome(opts) {
   return home;
 }
 
+function resolveProject(opts) {
+  if (opts.project === null) return null;
+  const project = path.resolve(opts.project);
+  let stat;
+  try {
+    stat = fs.statSync(project);
+  } catch {
+    throw new CliError(`Project directory does not exist: ${project}`);
+  }
+  if (!stat.isDirectory()) throw new CliError(`Project path is not a directory: ${project}`);
+  return project;
+}
+
+function describeLocation({ scope, project, home }) {
+  return scope === 'project' ? `Project: ${project}` : `Home: ${home}`;
+}
+
 function assertKnownAgents(ids) {
   try {
     validateAgentIds(ids);
@@ -193,16 +227,17 @@ async function pickAgents({ message, detected, statusMap, mode, opts, ctx }) {
       id: entry.id,
       label: `${entry.name} (${entry.id})`,
       hint,
-      checked: mode === 'uninstall' ? installed : entry.detected,
+      checked: mode === 'uninstall' ? installed : ctx.scope === 'project' ? true : entry.detected,
     };
   });
   return multiSelect({ message, options: rows, input: ctx.stdin, output: ctx.stdout });
 }
 
 async function runInstall(opts, ctx) {
-  const { home, stdout, stderr } = ctx;
+  const { home, base, scope, project, stdout, stderr } = ctx;
   const detected = detectAgents({ home, env: ctx.env, platform: ctx.platform });
   const detectedIds = detected.filter((entry) => entry.detected).map((entry) => entry.id);
+  const defaultIds = scope === 'project' ? AGENTS.map((agent) => agent.id) : detectedIds;
   const github = detectGitHub({ env: ctx.env, runner: ctx.githubRunner });
 
   let selected;
@@ -212,12 +247,14 @@ async function runInstall(opts, ctx) {
   } else if (opts.all) {
     selected = AGENTS.map((agent) => agent.id);
   } else if (opts.yes || !ctx.stdin.isTTY) {
-    selected = detectedIds;
+    selected = defaultIds;
   } else {
     stdout.write('\nagent-autopublish installer\n');
-    stdout.write(`Home: ${home}\n`);
+    stdout.write(`${describeLocation(ctx)}\n`);
     stdout.write(`GitHub CLI: ${describeGitHub(github)}\n`);
-    stdout.write(`Detected ${detectedIds.length} of ${AGENTS.length} supported agents (pre-selected). Toggle any with space.\n\n`);
+    stdout.write(scope === 'project'
+      ? `Project mode: all ${AGENTS.length} agents pre-selected; project files are shared across the repo. Toggle any with space.\n\n`
+      : `Detected ${detectedIds.length} of ${AGENTS.length} supported agents (pre-selected). Toggle any with space.\n\n`);
     const picked = await pickAgents({
       message: 'Select agents to install the GitHub Auto-Publish Rule:',
       detected,
@@ -250,12 +287,15 @@ async function runInstall(opts, ctx) {
   const account = opts.account || github.account || '';
   const visibility = opts.visibility;
   const block = buildRule({ account, visibility });
-  const results = installRule({ selectedIds: selected, home, block, visibility, dryRun: opts.dryRun });
+  const results = installRule({ selectedIds: selected, home: base, block, visibility, scope, dryRun: opts.dryRun });
 
   if (opts.json) {
     stdout.write(`${JSON.stringify({
       command: 'install',
+      scope,
+      project,
       home,
+      base,
       dryRun: opts.dryRun,
       visibility,
       account: account || null,
@@ -266,10 +306,11 @@ async function runInstall(opts, ctx) {
   } else {
     stdout.write(`\nGitHub Auto-Publish Rule ${opts.dryRun ? '(dry run) ' : ''}installed for ${selected.length} agent${selected.length === 1 ? '' : 's'}:\n`);
     for (const result of results) {
-      stdout.write(`  ${pad(result.action, 10)} ${formatHomePath(home, result.path)}  [${result.agentId}]\n`);
+      stdout.write(`  ${pad(result.action, 10)} ${formatHomePath(base, result.path)}  [${result.agentId}]\n`);
       if (result.action === 'error') stderr.write(`    error: ${result.error}\n`);
     }
     stdout.write(`\nGitHub CLI: ${describeGitHub(github)}\n`);
+    stdout.write(`Scope: ${scope}${scope === 'project' ? ` (${project})` : ''}\n`);
     stdout.write(`Account written to rule: ${account || '(not detected - rule uses gh api user -q .login)'}\n`);
     stdout.write(`Default repo visibility: ${visibility}\n`);
     stdout.write('\nDone. Next: open any project with your AI agent and start building.\n');
@@ -279,11 +320,11 @@ async function runInstall(opts, ctx) {
 }
 
 async function runStatus(opts, ctx) {
-  const { home, stdout } = ctx;
+  const { home, base, scope, project, stdout } = ctx;
   const detected = detectAgents({ home, env: ctx.env, platform: ctx.platform });
   const selectedIds = opts.agents || AGENTS.map((agent) => agent.id);
   assertKnownAgents(selectedIds);
-  const statuses = ruleStatus({ home, selectedIds });
+  const statuses = ruleStatus({ home: base, selectedIds, scope });
   const detectedById = new Map(detected.map((entry) => [entry.id, entry]));
   const github = detectGitHub({ env: ctx.env, runner: ctx.githubRunner });
 
@@ -304,18 +345,18 @@ async function runStatus(opts, ctx) {
   });
 
   if (opts.json) {
-    stdout.write(`${JSON.stringify({ command: 'status', home, github, agents: rows }, null, 2)}\n`);
+    stdout.write(`${JSON.stringify({ command: 'status', scope, project, home, base, github, agents: rows }, null, 2)}\n`);
     return 0;
   }
 
-  stdout.write(`Home: ${home}\n`);
+  stdout.write(`${describeLocation(ctx)}\n`);
   stdout.write(`Detected: ${rows.filter((row) => row.detected).length} of ${rows.length} agents\n`);
   stdout.write(`Rule installed: ${rows.filter((row) => row.installed).length} of ${rows.length} agents\n\n`);
   const tableRows = rows.map((row) => [
     row.name,
     row.detected ? 'yes' : 'no',
     row.installed ? 'yes' : 'no',
-    row.targets.map((target) => `${target.installed ? '[x]' : '[ ]'} ${formatHomePath(home, target.path)}`).join(', '),
+    row.targets.map((target) => `${target.installed ? '[x]' : '[ ]'} ${formatHomePath(base, target.path)}`).join(', '),
   ]);
   stdout.write(renderTable(['Agent', 'Detected', 'Installed', 'Rule files'], tableRows));
   stdout.write(`\nGitHub CLI: ${describeGitHub(github)}\n`);
@@ -323,9 +364,9 @@ async function runStatus(opts, ctx) {
 }
 
 async function runUninstall(opts, ctx) {
-  const { home, stdout, stderr } = ctx;
+  const { home, base, scope, project, stdout, stderr } = ctx;
   const detected = detectAgents({ home, env: ctx.env, platform: ctx.platform });
-  const statuses = ruleStatus({ home });
+  const statuses = ruleStatus({ home: base, scope });
   const statusMap = new Map(statuses.map((status) => [status.id, status]));
   const installedIds = statuses.filter((status) => status.installed).map((status) => status.id);
 
@@ -339,7 +380,7 @@ async function runUninstall(opts, ctx) {
     selected = installedIds;
   } else {
     stdout.write('\nagent-autopublish uninstaller\n');
-    stdout.write(`Home: ${home}\n`);
+    stdout.write(`${describeLocation(ctx)}\n`);
     stdout.write(`Rule installed for ${installedIds.length} of ${AGENTS.length} supported agents (pre-selected). Toggle any with space.\n\n`);
     const picked = await pickAgents({
       message: 'Select agents to remove the GitHub Auto-Publish Rule from:',
@@ -358,18 +399,18 @@ async function runUninstall(opts, ctx) {
   }
 
   if (!selected.length) {
-    if (opts.json) stdout.write(`${JSON.stringify({ command: 'uninstall', home, results: [], dryRun: opts.dryRun }, null, 2)}\n`);
+    if (opts.json) stdout.write(`${JSON.stringify({ command: 'uninstall', scope, project, home, base, results: [], dryRun: opts.dryRun }, null, 2)}\n`);
     else stdout.write('Nothing to uninstall: the rule is not installed for any agent.\n');
     return 0;
   }
 
-  const results = uninstallRule({ selectedIds: selected, home, dryRun: opts.dryRun });
+  const results = uninstallRule({ selectedIds: selected, home: base, scope, dryRun: opts.dryRun });
   if (opts.json) {
-    stdout.write(`${JSON.stringify({ command: 'uninstall', home, dryRun: opts.dryRun, selected, results }, null, 2)}\n`);
+    stdout.write(`${JSON.stringify({ command: 'uninstall', scope, project, home, base, dryRun: opts.dryRun, selected, results }, null, 2)}\n`);
   } else {
     stdout.write(`\nGitHub Auto-Publish Rule ${opts.dryRun ? '(dry run) ' : ''}uninstall:\n`);
     for (const result of results) {
-      stdout.write(`  ${pad(result.action, 10)} ${formatHomePath(home, result.path)}  [${result.agentId}]\n`);
+      stdout.write(`  ${pad(result.action, 10)} ${formatHomePath(base, result.path)}  [${result.agentId}]\n`);
       if (result.action === 'error') stderr.write(`    error: ${result.error}\n`);
     }
   }
@@ -418,8 +459,16 @@ export async function run(argv, io = {}) {
     return 0;
   }
 
+  const home = resolveHome(opts);
+  const project = resolveProject(opts);
+  const scope = project ? 'project' : 'global';
+  const base = project || home;
+
   const ctx = {
-    home: resolveHome(opts),
+    home,
+    project,
+    scope,
+    base,
     stdin: io.stdin || process.stdin,
     stdout: io.stdout || process.stdout,
     stderr: io.stderr || process.stderr,

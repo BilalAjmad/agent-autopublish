@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { AGENTS, getAgent, validateAgentIds } from './agents.js';
+import { AGENTS, getAgent, getTargets, validateAgentIds } from './agents.js';
 import { resolveHomePath } from './detect.js';
 import { hasBlock, removeBlock, ruleFileContent, upsertBlock } from './rule.js';
 
@@ -17,12 +17,13 @@ function readIfExists(filePath) {
   }
 }
 
-function buildTargets(selectedIds, home) {
+// home is the base directory: the user's home for global scope, the repo root for project scope.
+function buildTargets(selectedIds, home, scope = 'global') {
   const seen = new Set();
   const targets = [];
   for (const id of selectedIds) {
     const agent = getAgent(id);
-    for (const target of agent.targets) {
+    for (const target of getTargets(agent, scope)) {
       const fullPath = resolveHomePath(home, target.path);
       const key = `${target.type}:${fullPath}`;
       if (seen.has(key)) continue;
@@ -33,9 +34,9 @@ function buildTargets(selectedIds, home) {
   return targets;
 }
 
-export function installRule({ selectedIds, home, block, visibility = 'public', dryRun = false }) {
+export function installRule({ selectedIds, home, block, visibility = 'public', scope = 'global', dryRun = false }) {
   validateAgentIds(selectedIds);
-  const targets = buildTargets(selectedIds, home);
+  const targets = buildTargets(selectedIds, home, scope);
   const results = [];
 
   for (const target of targets) {
@@ -87,9 +88,9 @@ export function installRule({ selectedIds, home, block, visibility = 'public', d
   return results;
 }
 
-export function uninstallRule({ selectedIds, home, dryRun = false }) {
+export function uninstallRule({ selectedIds, home, scope = 'global', dryRun = false }) {
   validateAgentIds(selectedIds);
-  const targets = buildTargets(selectedIds, home);
+  const targets = buildTargets(selectedIds, home, scope);
   const results = [];
 
   for (const target of targets) {
@@ -135,11 +136,11 @@ export function targetInstalled(target, home) {
   return existing !== null && hasBlock(existing);
 }
 
-export function ruleStatus({ home, selectedIds = AGENTS.map((agent) => agent.id) }) {
+export function ruleStatus({ home, selectedIds = AGENTS.map((agent) => agent.id), scope = 'global' }) {
   validateAgentIds(selectedIds);
   return selectedIds.map((id) => {
     const agent = getAgent(id);
-    const targets = agent.targets.map((target) => ({
+    const targets = getTargets(agent, scope).map((target) => ({
       type: target.type,
       relPath: target.path,
       path: resolveHomePath(home, target.path),

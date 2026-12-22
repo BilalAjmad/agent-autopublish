@@ -42,6 +42,7 @@ test('parseArgs parses commands, flags, and defaults', () => {
     visibility: 'private',
     account: null,
     home: '/tmp/x',
+    project: null,
     dryRun: false,
     json: true,
     help: false,
@@ -51,6 +52,9 @@ test('parseArgs parses commands, flags, and defaults', () => {
   assert.equal(parseArgs(['doctor']).command, 'status');
   assert.equal(parseArgs(['help']).help, true);
   assert.equal(parseArgs(['--version']).command, 'help');
+  assert.equal(parseArgs(['install', '--project']).project, '.');
+  assert.equal(parseArgs(['install', '--project', '/tmp/repo']).project, '/tmp/repo');
+  assert.equal(parseArgs(['install', '--project=/tmp/repo']).project, '/tmp/repo');
   assert.throws(() => parseArgs(['bogus']), CliError);
   assert.throws(() => parseArgs(['--nope']), CliError);
   assert.throws(() => parseArgs(['--visibility', 'weird']), CliError);
@@ -142,6 +146,25 @@ test('dry run reports changes without writing files', (t) => {
   assert.equal(data.dryRun, true);
   assert.deepEqual(data.results.map((item) => item.action), ['created']);
   assert.equal(fs.existsSync(path.join(home, '.cursor', 'rules', 'github-publish.mdc')), false);
+});
+
+test('install --project writes project files and status reports project scope', (t) => {
+  const home = makeHome(t);
+  const project = makeHome(t);
+  const result = runCli(['install', '--project', project, '--agents', 'claude,cursor', '--yes', '--home', home, '--account', 'tester', '--json']);
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(result.stdout);
+  assert.equal(data.scope, 'project');
+  assert.equal(data.project, path.resolve(project));
+  assert.deepEqual(data.results.map((item) => item.relPath), ['CLAUDE.md', '.cursor/rules/github-publish.mdc']);
+  assert.ok(fs.existsSync(path.join(project, 'CLAUDE.md')));
+  assert.ok(fs.existsSync(path.join(project, '.cursor', 'rules', 'github-publish.mdc')));
+  assert.equal(fs.existsSync(path.join(home, '.claude', 'CLAUDE.md')), false);
+
+  const status = JSON.parse(runCli(['status', '--project', project, '--home', home, '--json']).stdout);
+  assert.equal(status.scope, 'project');
+  assert.equal(status.agents.find((agent) => agent.id === 'claude').installed, true);
+  assert.equal(status.agents.find((agent) => agent.id === 'codex').installed, false);
 });
 
 test('list, help, and version work', (t) => {

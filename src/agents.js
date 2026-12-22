@@ -160,6 +160,34 @@ export function getAgent(id) {
   return AGENTS.find((agent) => agent.id === id) || null;
 }
 
+// Project-level instruction files written inside a repository (scope: project).
+// Agents without a documented project file share AGENTS.md.
+const DEFAULT_PROJECT_TARGETS = [{ type: 'append', path: 'AGENTS.md' }];
+
+export const PROJECT_TARGETS = {
+  claude: [{ type: 'append', path: 'CLAUDE.md' }],
+  gemini: [{ type: 'append', path: 'GEMINI.md' }],
+  qwen: [
+    { type: 'append', path: 'QWEN.md' },
+    { type: 'append', path: 'AGENTS.md' },
+  ],
+  copilot: [{ type: 'append', path: '.github/copilot-instructions.md' }],
+  cursor: [{ type: 'rule', path: '.cursor/rules/github-publish.mdc' }],
+  windsurf: [{ type: 'rule', path: '.windsurf/rules/github-publish.md' }],
+  cline: [{ type: 'rule', path: '.clinerules/github-publish.md' }],
+  roo: [{ type: 'rule', path: '.roo/rules/github-publish.md' }],
+  kilocode: [{ type: 'rule', path: '.kilocode/rules/github-publish.md' }],
+  kiro: [{ type: 'rule', path: '.kiro/steering/github-publish.md' }],
+  continue: [{ type: 'rule', path: '.continue/rules/github-publish.md' }],
+  zed: [{ type: 'append', path: '.rules' }],
+  trae: [{ type: 'rule', path: '.trae/rules/github-publish.md' }],
+};
+
+export function getTargets(agent, scope = 'global') {
+  if (scope !== 'project') return agent.targets;
+  return PROJECT_TARGETS[agent.id] || DEFAULT_PROJECT_TARGETS;
+}
+
 export function validateAgentIds(ids) {
   const unknown = ids.filter((id) => !getAgent(id));
   if (unknown.length) {

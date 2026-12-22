@@ -123,6 +123,34 @@ test('uninstallRule keeps a file that had a rule block plus user content after t
   assert.equal(fs.readFileSync(claudeFile, 'utf8'), '# Trailing user note\n');
 });
 
+test('project scope installs into project instruction files and uninstalls cleanly', (t) => {
+  const root = makeHome(t);
+  const block = buildRule({ account: 'tester' });
+
+  const results = installRule({ selectedIds: ['claude', 'cursor', 'codex', 'qwen'], home: root, scope: 'project', block });
+  const actions = Object.fromEntries(results.map((result) => [`${result.agentId}:${result.relPath}`, result.action]));
+  assert.equal(actions['claude:CLAUDE.md'], 'created');
+  assert.equal(actions['cursor:.cursor/rules/github-publish.mdc'], 'created');
+  assert.equal(actions['codex:AGENTS.md'], 'created');
+  assert.equal(actions['qwen:QWEN.md'], 'created');
+  assert.equal(results.length, 4, 'shared AGENTS.md target is written once');
+
+  assert.equal(fs.existsSync(path.join(root, '.claude', 'CLAUDE.md')), false, 'no global config written in project scope');
+  assert.ok(fs.existsSync(path.join(root, 'AGENTS.md')));
+  assert.ok(fs.existsSync(path.join(root, '.cursor', 'rules', 'github-publish.mdc')));
+
+  const status = Object.fromEntries(ruleStatus({ home: root, scope: 'project' }).map((entry) => [entry.id, entry]));
+  assert.equal(status.claude.installed, true);
+  assert.equal(status.codex.installed, true);
+  assert.equal(status.gemini.installed, false);
+
+  const removed = uninstallRule({ selectedIds: ['claude', 'cursor', 'codex', 'qwen'], home: root, scope: 'project' });
+  assert.deepEqual(removed.map((result) => result.action), ['deleted', 'deleted', 'deleted', 'deleted']);
+  assert.equal(fs.existsSync(path.join(root, 'CLAUDE.md')), false);
+  assert.equal(fs.existsSync(path.join(root, 'AGENTS.md')), false);
+  assert.equal(fs.existsSync(path.join(root, '.cursor', 'rules', 'github-publish.mdc')), false);
+});
+
 test('installRule rejects unknown agent ids', (t) => {
   const home = makeHome(t);
   assert.throws(() => installRule({ selectedIds: ['nope'], home, block: buildRule({}) }), /Unknown agent id: nope/);
