@@ -51,7 +51,7 @@ export function removeBlock(content) {
   if (!match) return { content, removed: false };
   const index = content.search(BLOCK_RE);
   const before = content.slice(0, index).replace(/\s+$/, '');
-  const after = content.slice(index + match[0].length).replace(/^\s+/, '');
+  const after = content.slice(index + match[0].length).replace(/^\s+/, '').replace(/\s+$/, '');
   const joined = [before, after].filter(Boolean).join('\n\n');
   return { content: joined ? `${joined}\n` : '', removed: true };
 }
