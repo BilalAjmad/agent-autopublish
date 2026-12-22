@@ -8,7 +8,7 @@
 
 ## Status
 
-**Progress: 100% complete** (10 of 10 tasks done)
+**v1.0.0: 100% complete** (10 of 10 tasks done) - shipped
 
 - [x] Project scaffold, license, initial README
 - [x] Agent registry + auto-detection
@@ -20,6 +20,17 @@
 - [x] Complete documentation
 - [x] Publish public GitHub repo and verify `npx github:` install
 - [x] v1.0.0 tag
+
+**v1.1.0: 0% complete** (0 of 8 tasks done) - in progress
+
+- [ ] Security rule: API keys, sensitive files and secrets
+- [ ] Project-level targets for all 20 agents
+- [ ] Project scope in install / uninstall / status
+- [ ] `--project [dir]` CLI flag
+- [ ] Tests for the security rule and project scope
+- [ ] README documentation for project mode
+- [ ] Full verification (tests + real runs)
+- [ ] v1.1.0 tag
 
 ---
 
